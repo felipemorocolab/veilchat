@@ -5,6 +5,7 @@ import 'core/crypto/session_manager.dart';
 import 'features/invite/invite_page.dart';
 import 'features/invite/accept_invite_page.dart';
 import 'features/chat/chat_page.dart';
+import 'features/contacts/contacts_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +36,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   final IdentityManager _identity = IdentityManager();
   late final SessionManager _session;
   String _status = 'Inicializando...';
+  bool _ready = false;
 
   @override
   void initState() {
@@ -47,7 +49,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     _session = SessionManager(_identity);
     await _session.initialize();
     setState(() {
-      _status = 'Pronto.\nRegistration ID: ${_identity.registrationId}';
+      _status = 'Pronto · ID: ${_identity.registrationId}';
+      _ready = true;
     });
   }
 
@@ -58,57 +61,58 @@ class _HomePageState extends ConsumerState<HomePage> {
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
               'Chat com zero identidade',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 16),
-            Text(_status),
+            const SizedBox(height: 8),
+            Text(_status, style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => InvitePage(identity: _identity),
-                  ),
-                );
-              },
-              child: const Text('Gerar Convite (QR)'),
+            ElevatedButton.icon(
+              onPressed: _ready
+                  ? () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ContactsPage(session: _session),
+                        ),
+                      )
+                  : null,
+              icon: const Icon(Icons.chat),
+              label: const Text('Conversas'),
             ),
             const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AcceptInvitePage(session: _session),
-                  ),
-                );
-              },
-              child: const Text('Aceitar Convite'),
+            ElevatedButton.icon(
+              onPressed: _ready
+                  ? () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => InvitePage(identity: _identity),
+                        ),
+                      )
+                  : null,
+              icon: const Icon(Icons.qr_code),
+              label: const Text('Gerar Convite'),
             ),
             const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChatPage(
-                      session: _session,
-                      remoteId: 'demo-peer',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Abrir Chat Demo'),
+            ElevatedButton.icon(
+              onPressed: _ready
+                  ? () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AcceptInvitePage(session: _session),
+                        ),
+                      )
+                  : null,
+              icon: const Icon(Icons.person_add),
+              label: const Text('Aceitar Convite'),
             ),
-            const SizedBox(height: 16),
+            const Spacer(),
             const Text(
-              'Fluxo completo de convite: gere o QR/link, cole no outro dispositivo e estabeleça a sessão.',
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+              'Sem conta · Sem telefone · Chaves só no seu dispositivo',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
         ),

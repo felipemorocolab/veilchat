@@ -1,95 +1,65 @@
 # VeilChat
 
-**Chat com privacidade máxima e zero identidade persistente.**
+Chat com **zero identidade permanente** e máxima privacidade.
 
-App de mensagens peer-to-peer / híbrido focado em **eliminar metadados** e rastreamento. Nada de número de telefone, email ou ID permanente. Conexões via links/QR de uso único. Mensagens nunca são legíveis por nenhum servidor.
+- Sem telefone, e-mail ou conta central
+- Identidade só no dispositivo
+- Signal Protocol (X3DH + Double Ratchet)
+- Convite por QR / link de uso único
+- P2P WebRTC + relay cifrado
+- Mensagens efêmeras
+- Safety Number
 
-## Diferencial
+## Rodar o app
 
-| Característica              | Signal | Session | SimpleX | VeilChat (alvo) |
-|----------------------------|--------|---------|---------|-----------------|
-| Sem telefone               | Não    | Sim     | Sim     | Sim             |
-| Sem ID permanente          | Não    | Parcial | Sim     | Sim             |
-| P2P direto (WebRTC)        | Não    | Não     | Não     | Sim (preferencial) |
-| Sealed Sender (metadados)  | Sim    | Parcial | Sim     | Sim             |
-| Relays anônimos opcionais  | Não    | Sim     | Sim     | Sim             |
-| Código aberto auditável    | Sim    | Sim     | Sim     | Sim             |
-| Offline mesh (futuro)      | Não    | Não     | Não     | Planejado       |
-
-## Arquitetura
-
-```
-┌──────────────────┐         ┌──────────────────┐
-│   Dispositivo A │◄───────►│   Dispositivo B │
-│  (Flutter App)  │  WebRTC │  (Flutter App)  │
-│                 │ DataCh. │                 │
-│  - Chaves locais│         │  - Chaves locais│
-│  - DB cifrado   │         │  - DB cifrado   │
-└────────┬────────┘         └────────┬────────┘
-         │                           │
-         │  (quando P2P impossível)  │
-         ▼                           ▼
-┌────────────────────────────────────────────────────┐
-│         Relay anônimo (opcional)            │
-│  - Só vê blobs cifrados                     │
-│  - Sealed Sender → não sabe quem enviou     │
-│  - Sem armazenamento permanente             │
-│  - Pode ser self-hosted ou rede pública     │
-└───────────────────────────────────────────────────────┘
-```
-
-### Fluxo de conexão (zero identidade)
-1. Usuário A gera par de chaves localmente (Ed25519 + X25519).
-2. A cria um **link de convite de uso único** (contém prekey bundle cifrado).
-3. A compartilha o link/QR por canal externo (pessoalmente, Signal, etc.).
-4. B escaneia → estabelece sessão Signal Protocol (X3DH).
-5. Comunicação preferencial via WebRTC DataChannel (P2P puro).
-6. Fallback: relay com sealed sender (o relay não sabe quem enviou).
-
-### Stack tecnológica
-- **Frontend**: Flutter (Android, iOS, Desktop, Web)
-- **Criptografia**: `libsignal` (wrapper oficial do libsignal Rust — Double Ratchet, X3DH, Sealed Sender, suporte a pós-quântico)
-- **Transporte P2P**: `flutter_webrtc` (DataChannels)
-- **Armazenamento**: Drift (SQLite) + criptografia local
-- **Signaling / Relay**: Servidor mínimo (Go ou Rust) ou Cloudflare Worker. Pode ser totalmente self-hosted.
-- **Estado**: Riverpod
-- **Sem telemetria**, sem analytics, sem contas centrais.
-
-## Status atual
-Este é o esqueleto inicial do projeto. Próximos passos:
-
-1. [ ] Geração de identidade e prekeys
-2. [ ] Implementação de sessão Signal (enviar/receber)
-3. [ ] WebRTC DataChannel básico
-4. [ ] UI mínima de chat
-5. [ ] Relay sealed-sender
-6. [ ] Verificação de chave de segurança (safety numbers)
-7. [ ] Mensagens efêmeras por padrão
-
-## Como começar (desenvolvimento)
+### Mobile (Android / iOS)
 
 ```bash
-# Requisitos: Flutter 3.24+ e Dart 3.5+
-flutter create --platforms=android,ios,macos,linux,windows,web veilchat
+git clone https://github.com/felipemorocolab/veilchat.git
 cd veilchat
-
-# Adicionar dependências principais
-flutter pub add libsignal flutter_webrtc riverpod drift sqlite3_flutter_libs
-# ... outras conforme necessidade
+flutter pub get
+flutter pub run build_runner build
+flutter run
 ```
 
-## Princípios de privacidade
+### Web (teste rápido no navegador)
 
-- Nenhuma mensagem em texto claro sai do dispositivo.
-- Nenhum servidor armazena histórico.
-- Metadados minimizados ao máximo (sealed sender + padding de mensagens).
-- Código 100% aberto. Builds reproduzíveis planejados.
-- O usuário controla seus relays (pode rodar o próprio).
+```bash
+flutter run -d chrome
+```
+
+Ou gere o build estático:
+
+```bash
+flutter build web
+```
+
+Os arquivos ficam em `build/web`. Você pode servir com qualquer servidor estático.
+
+## Como convidar alguém
+
+1. Abra o app → **Gerar Convite**.
+2. Compartilhe o link ou QR por qualquer canal (WhatsApp, e-mail, etc.).
+3. A outra pessoa cola o link ou escaneia o QR em **Aceitar Convite**.
+4. A sessão é estabelecida e vocês podem conversar.
+
+O link contém apenas chaves públicas.
+
+## Gerar APK (Android)
+
+```bash
+flutter build apk --release
+```
+
+O arquivo fica em `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Estrutura
+
+- `lib/core/crypto/` — Identity, Session, Invite Parser, Safety Number
+- `lib/core/network/` — WebRTC + Secure Signaling + Relay
+- `lib/core/storage/` — Drift (mensagens + stores do Signal)
+- `lib/features/` — UI (Invite, Chat, Contacts)
 
 ## Licença
-AGPL-3.0 (recomendado para apps de comunicação para garantir que modificações também sejam abertas).
 
----
-
-**Vamos construir isso juntos.**  
-Próximo passo sugerido: implementar o módulo de identidade e criptografia.
+AGPL-3.0
