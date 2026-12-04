@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/crypto/identity_manager.dart';
+import 'core/crypto/session_manager.dart';
+import 'features/invite/invite_page.dart';
 
-void main() {
-  runApp(const VeilChatApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(child: VeilChatApp()));
 }
 
 class VeilChatApp extends StatelessWidget {
@@ -18,29 +22,30 @@ class VeilChatApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   final IdentityManager _identity = IdentityManager();
-  String _status = 'Inicializando identidade...';
+  late final SessionManager _session;
+  String _status = 'Inicializando...';
 
   @override
   void initState() {
     super.initState();
-    _initIdentity();
+    _init();
   }
 
-  Future<void> _initIdentity() async {
+  Future<void> _init() async {
     await _identity.initialize();
+    _session = SessionManager(_identity);
+    await _session.initialize();
     setState(() {
-      _status = 'Identidade gerada localmente.\n'
-          'Registration ID: ${_identity.registrationId}\n'
-          'Pronto para criar convites.';
+      _status = 'Pronto.\nRegistration ID: ${_identity.registrationId}';
     });
   }
 
@@ -49,7 +54,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('VeilChat')),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -62,13 +67,19 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 32),
             ElevatedButton(
               onPressed: () {
-                final link = _identity.createInviteLink();
-                // TODO: mostrar QR ou copiar
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Link: $link')),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => InvitePage(identity: _identity),
+                  ),
                 );
               },
-              child: const Text('Gerar Convite'),
+              child: const Text('Gerar Convite (QR)'),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Próximos: chat real, WebRTC e banco local.',
+              style: TextStyle(color: Colors.grey),
             ),
           ],
         ),
