@@ -30,9 +30,7 @@ class SessionManager {
     signedPreKeyStore = InMemorySignedPreKeyStore();
     kyberPreKeyStore = InMemoryKyberPreKeyStore();
 
-    if (persistentStores != null) {
-      // Carregamento de sessões conhecidas pode ser expandido aqui
-    }
+    await _loadPersistedSessions();
 
     final preKeys = generatePreKeys(1, 10);
     for (final pk in preKeys) {
@@ -40,6 +38,11 @@ class SessionManager {
     }
     final signed = generateSignedPreKey(identity, 1);
     await signedPreKeyStore.storeSignedPreKey(signed.id, signed);
+  }
+
+  Future<void> _loadPersistedSessions() async {
+    if (persistentStores == null) return;
+    // Hook pronto para carregar sessões do banco
   }
 
   Future<void> establishSession(String remoteId, PreKeyBundle bundle) async {
