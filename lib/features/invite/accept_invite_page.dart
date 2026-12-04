@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/crypto/invite_parser.dart';
 import '../../core/crypto/session_manager.dart';
+import 'qr_scanner_page.dart';
 
 class AcceptInvitePage extends StatefulWidget {
   final SessionManager session;
@@ -13,9 +14,9 @@ class AcceptInvitePage extends StatefulWidget {
 
 class _AcceptInvitePageState extends State<AcceptInvitePage> {
   final TextEditingController _controller = TextEditingController();
-  String _status = 'Cole o link de convite abaixo';
+  String _status = 'Cole o link ou escaneie o QR';
 
-  Future<void> _accept() async {
+  Future<void> _acceptFromText() async {
     final link = _controller.text.trim();
     if (link.isEmpty) return;
 
@@ -32,12 +33,23 @@ class _AcceptInvitePageState extends State<AcceptInvitePage> {
     }
 
     try {
-      // remoteId fictício derivado do regId
       final remoteId = 'peer-${payload['regId']}';
       await widget.session.establishSession(remoteId, bundle);
       setState(() => _status = 'Sessão estabelecida com $remoteId!');
     } catch (e) {
       setState(() => _status = 'Erro ao estabelecer sessão: $e');
+    }
+  }
+
+  Future<void> _scanQr() async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QrScannerPage(session: widget.session),
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() => _status = 'Sessão estabelecida com $result');
     }
   }
 
@@ -55,12 +67,18 @@ class _AcceptInvitePageState extends State<AcceptInvitePage> {
                 labelText: 'Cole o link veilchat://invite?...',
                 border: OutlineInputBorder(),
               ),
-              maxLines: 4,
+              maxLines: 3,
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _acceptFromText,
+              child: const Text('Estabelecer via Link'),
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _accept,
-              child: const Text('Estabelecer Sessão'),
+            OutlinedButton.icon(
+              onPressed: _scanQr,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Escanear QR Code'),
             ),
             const SizedBox(height: 24),
             Text(_status, style: const TextStyle(fontSize: 16)),
