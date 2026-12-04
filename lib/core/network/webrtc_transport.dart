@@ -1,7 +1,5 @@
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
-/// Transporte P2P usando WebRTC DataChannels.
-/// Preferencial para mensagens em tempo real (sem relay).
 class WebRTCTransport {
   RTCPeerConnection? _peerConnection;
   RTCDataChannel? _dataChannel;
@@ -15,7 +13,7 @@ class WebRTCTransport {
     _peerConnection = await createPeerConnection(config);
 
     _peerConnection!.onIceCandidate = (candidate) {
-      // Enviar candidate via signaling seguro
+      print('ICE Candidate: ${candidate.candidate}');
     };
 
     _dataChannel = await _peerConnection!.createDataChannel(
@@ -24,8 +22,26 @@ class WebRTCTransport {
     );
 
     _dataChannel!.onMessage = (message) {
-      // Receber mensagem cifrada
+      print('Mensagem recebida via WebRTC');
     };
+  }
+
+  Future<String> createOffer() async {
+    final offer = await _peerConnection!.createOffer();
+    await _peerConnection!.setLocalDescription(offer);
+    return offer.sdp ?? '';
+  }
+
+  Future<void> setRemoteOffer(String sdp) async {
+    await _peerConnection!.setRemoteDescription(
+      RTCSessionDescription(sdp, 'offer'),
+    );
+  }
+
+  Future<String> createAnswer() async {
+    final answer = await _peerConnection!.createAnswer();
+    await _peerConnection!.setLocalDescription(answer);
+    return answer.sdp ?? '';
   }
 
   Future<void> send(String encryptedPayload) async {

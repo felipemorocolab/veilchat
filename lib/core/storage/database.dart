@@ -6,14 +6,12 @@ import 'dart:io';
 
 part 'database.g.dart';
 
-/// Banco local cifrado (em produção usar SQLCipher via drift).
-/// Armazena apenas metadados locais e mensagens cifradas.
-@DriftDatabase(tables: [Contacts, Messages])
+@DriftDatabase(tables: [Contacts, Messages, SignalStores])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   Future<void> close() => super.close();
 }
@@ -37,8 +35,18 @@ class Contacts extends Table {
 class Messages extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get remoteId => text()();
-  TextColumn get content => text()(); // ciphertext ou plaintext local
+  TextColumn get content => text()();
   BoolColumn get isOutgoing => boolean()();
   DateTimeColumn get timestamp => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get isEphemeral => boolean().withDefault(const Constant(true))();
+  IntColumn get ttlSeconds => integer().withDefault(const Constant(0))();
+}
+
+class SignalStores extends Table {
+  TextColumn get key => text()();
+  BlobColumn get value => blob()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }
