@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:libsignal/libsignal.dart';
+import '../storage/persistent_stores.dart';
+import 'identity_manager.dart';
 
-/// Gerenciador de sessões usando o Signal Protocol oficial (libsignal).
-/// Usa stores em memória para o protótipo. Em produção, persistir com Drift/SQLCipher.
 class SessionManager {
   late final ProtocolAddress localAddress;
   late final InMemorySessionStore sessionStore;
@@ -13,8 +13,9 @@ class SessionManager {
   late final InMemoryKyberPreKeyStore kyberPreKeyStore;
 
   final IdentityManager identityManager;
+  final PersistentSignalStores? persistentStores;
 
-  SessionManager(this.identityManager);
+  SessionManager(this.identityManager, {this.persistentStores});
 
   Future<void> initialize() async {
     await LibSignal.init();
@@ -29,7 +30,10 @@ class SessionManager {
     signedPreKeyStore = InMemorySignedPreKeyStore();
     kyberPreKeyStore = InMemoryKyberPreKeyStore();
 
-    // Gera algumas prekeys de exemplo
+    if (persistentStores != null) {
+      // Carregamento de sessões conhecidas pode ser expandido aqui
+    }
+
     final preKeys = generatePreKeys(1, 10);
     for (final pk in preKeys) {
       await preKeyStore.storePreKey(pk.id, pk);
@@ -38,7 +42,6 @@ class SessionManager {
     await signedPreKeyStore.storeSignedPreKey(signed.id, signed);
   }
 
-  /// Estabelece sessão a partir de um PreKeyBundle remoto.
   Future<void> establishSession(String remoteId, PreKeyBundle bundle) async {
     final remoteAddress = ProtocolAddress(name: remoteId, deviceId: 1);
     final builder = SessionBuilder(
@@ -47,9 +50,9 @@ class SessionManager {
       identityKeyStore: identityStore,
     );
     await builder.processPreKeyBundle(remoteAddress, bundle);
+    await _persistSession(remoteId);
   }
 
-  /// Cifra uma mensagem para um contato remoto.
   Future<Uint8List> encrypt(String remoteId, String plaintext) async {
     final remoteAddress = ProtocolAddress(name: remoteId, deviceId: 1);
     final cipher = SessionCipher(
@@ -64,10 +67,10 @@ class SessionManager {
       remoteAddress,
       Uint8List.fromList(utf8.encode(plaintext)),
     );
+    await _persistSession(remoteId);
     return ciphertext.serialize();
   }
 
-  /// Decifra uma mensagem recebida.
   Future<String> decrypt(String remoteId, Uint8List ciphertextBytes) async {
     final remoteAddress = ProtocolAddress(name: remoteId, deviceId: 1);
     final cipher = SessionCipher(
@@ -79,6 +82,17 @@ class SessionManager {
       kyberPreKeyStore: kyberPreKeyStore,
     );
     final plaintext = await cipher.decrypt(remoteAddress, ciphertextBytes);
+    await _persistSession(remoteId);
     return utf8.decode(plaintext);
+  }
+
+  Future<void> _persistSession(String remoteId) async {
+    if (persistentStores == null) return;
+    final record = await sessionStore.loadSession(
+      ProtocolAddress(name: remoteId, deviceId: 1),
+    );
+    if (record != null) {
+      await persistentStores!.saveSession(remoteId, record.serialize());
+    }
   }
 }
