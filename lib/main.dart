@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/crypto/identity_manager.dart';
 import 'core/crypto/session_manager.dart';
 import 'features/invite/invite_page.dart';
+import 'features/chat/chat_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -77,9 +78,24 @@ class _HomePageState extends ConsumerState<HomePage> {
               child: const Text('Gerar Convite (QR)'),
             ),
             const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChatPage(
+                      session: _session,
+                      remoteId: 'demo-peer',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Abrir Chat Demo'),
+            ),
+            const SizedBox(height: 16),
             const Text(
-              'Próximos: chat real, WebRTC e banco local.',
-              style: TextStyle(color: Colors.grey),
+              'QR agora contém o PreKeyBundle real (base64). Chat demo cifra e decifra localmente.',
+              style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ],
         ),
