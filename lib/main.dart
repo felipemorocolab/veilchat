@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/crypto/identity_manager.dart';
 import 'core/crypto/session_manager.dart';
 import 'features/invite/invite_page.dart';
+import 'features/invite/accept_invite_page.dart';
 import 'features/chat/chat_page.dart';
 
 void main() async {
@@ -77,7 +78,19 @@ class _HomePageState extends ConsumerState<HomePage> {
               },
               child: const Text('Gerar Convite (QR)'),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AcceptInvitePage(session: _session),
+                  ),
+                );
+              },
+              child: const Text('Aceitar Convite'),
+            ),
+            const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
                 Navigator.push(
@@ -94,7 +107,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'QR agora contém o PreKeyBundle real (base64). Chat demo cifra e decifra localmente.',
+              'Fluxo completo de convite: gere o QR/link, cole no outro dispositivo e estabeleça a sessão.',
               style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ],
