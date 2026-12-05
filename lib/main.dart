@@ -22,7 +22,13 @@ class VeilChatApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'VeilChat',
-      theme: ThemeData.dark(useMaterial3: true),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF0088CC),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
       home: const HomePage(),
     );
   }
@@ -63,7 +69,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     await _session.initialize();
 
     setState(() {
-      _status = 'Pronto · ID: ${_identity.registrationId}';
+      _status = 'Pronto';
       _ready = true;
     });
   }
@@ -78,72 +84,48 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('VeilChat')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Chat com zero identidade',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(_status, style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: _ready
-                  ? () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ContactsPage(
-                            session: _session,
-                            database: _db,
-                          ),
-                        ),
-                      )
-                  : null,
-              icon: const Icon(Icons.chat),
-              label: const Text('Conversas'),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: _ready
-                  ? () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => InvitePage(identity: _identity),
-                        ),
-                      )
-                  : null,
-              icon: const Icon(Icons.qr_code),
-              label: const Text('Gerar Convite'),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: _ready
-                  ? () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => AcceptInvitePage(
-                            session: _session,
-                            database: _db,
-                          ),
-                        ),
-                      )
-                  : null,
-              icon: const Icon(Icons.person_add),
-              label: const Text('Aceitar Convite'),
-            ),
-            const Spacer(),
-            const Text(
-              'Sem conta · Sem telefone · Chaves só no seu dispositivo',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
+      appBar: AppBar(
+        title: const Text('VeilChat'),
+        centerTitle: false,
       ),
+      body: _ready
+          ? ContactsPage(session: _session, database: _db)
+          : Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(_status),
+                ],
+              ),
+            ),
+      floatingActionButton: _ready
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'invite',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => InvitePage(identity: _identity)),
+                  ),
+                  child: const Icon(Icons.qr_code),
+                ),
+                const SizedBox(height: 12),
+                FloatingActionButton(
+                  heroTag: 'accept',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AcceptInvitePage(session: _session, database: _db),
+                    ),
+                  ),
+                  child: const Icon(Icons.person_add),
+                ),
+              ],
+            )
+          : null,
     );
   }
 }

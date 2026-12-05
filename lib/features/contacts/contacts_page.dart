@@ -45,39 +45,69 @@ class _ContactsPageState extends State<ContactsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Conversas')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _contacts.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Nenhuma conversa ainda.\nAceite um convite para começar.',
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: _contacts.length,
-                  itemBuilder: (context, index) {
-                    final c = _contacts[index];
-                    return ListTile(
-                      leading: const CircleAvatar(child: Icon(Icons.person)),
-                      title: Text(c.displayName ?? c.remoteId),
-                      subtitle: Text(c.remoteId),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ChatPage(
-                              session: widget.session,
-                              remoteId: c.remoteId,
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_contacts.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey[600]),
+              const SizedBox(height: 16),
+              const Text(
+                'Nenhuma conversa ainda',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Aceite um convite para começar a conversar',
+                style: TextStyle(color: Colors.grey[500]),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: _contacts.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+      itemBuilder: (context, index) {
+        final c = _contacts[index];
+        final name = c.displayName ?? c.remoteId;
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: CircleAvatar(
+            radius: 28,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            child: Text(
+              name.isNotEmpty ? name[0].toUpperCase() : '?',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+          ),
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
+          subtitle: Text(
+            'Toque para abrir',
+            style: TextStyle(color: Colors.grey[500], fontSize: 13),
+          ),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ChatPage(
+                  session: widget.session,
+                  remoteId: c.remoteId,
                 ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

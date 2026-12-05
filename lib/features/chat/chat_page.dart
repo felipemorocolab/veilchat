@@ -53,7 +53,8 @@ class _ChatPageState extends State<ChatPage> {
       _messages.clear();
       for (final m in msgs.reversed) {
         _messages.add({
-          'text': m.isOutgoing ? 'Você: ${m.content}' : m.content,
+          'text': m.content,
+          'outgoing': m.isOutgoing,
           'ephemeral': m.isEphemeral,
         });
       }
@@ -78,43 +79,41 @@ class _ChatPageState extends State<ChatPage> {
       }
 
       setState(() {
-        _messages.add({'text': 'Você: $text (TTL: ${_ttlSeconds}s)', 'ephemeral': true});
-        _messages.add({'text': 'Decifrado: $decrypted', 'ephemeral': true});
+        _messages.add({'text': text, 'outgoing': true, 'ephemeral': true});
+        _messages.add({'text': decrypted, 'outgoing': false, 'ephemeral': true});
       });
       _controller.clear();
     } catch (e) {
       setState(() {
-        _messages.add({'text': 'Erro: $e', 'ephemeral': false});
+        _messages.add({'text': 'Erro: $e', 'outgoing': false, 'ephemeral': false});
       });
     }
   }
 
   void _showSafetyNumber() {
-    if (_safetyNumber == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Safety Number disponível após sessão estabelecida')),
-      );
-      return;
-    }
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Safety Number'),
-        content: Column(
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Compare este número com o da outra pessoa.', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            SelectableText(
-              _safetyNumber!,
-              style: const TextStyle(fontSize: 28, letterSpacing: 3, fontWeight: FontWeight.bold),
+            const Text('Safety Number', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            const Text(
+              'Compare com a outra pessoa para verificar a identidade.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              _safetyNumber ?? 'Disponível após sessão',
+              style: const TextStyle(fontSize: 26, letterSpacing: 2, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 24),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar')),
-        ],
       ),
     );
   }
@@ -123,11 +122,16 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.remoteId),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.remoteId, style: const TextStyle(fontSize: 16)),
+            const Text('online', style: TextStyle(fontSize: 12, color: Colors.green)),
+          ],
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.verified_user_outlined),
-            tooltip: 'Safety Number',
+            icon: const Icon(Icons.lock_outline),
             onPressed: _showSafetyNumber,
           ),
         ],
@@ -136,65 +140,90 @@ class _ChatPageState extends State<ChatPage> {
         children: [
           Expanded(
             child: _messages.isEmpty
-                ? const Center(child: Text('Nenhuma mensagem ainda'))
+                ? const Center(child: Text('Envie a primeira mensagem'))
                 : ListView.builder(
-                    padding: const EdgeInsets.all(12),
+                    reverse: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     itemCount: _messages.length,
                     itemBuilder: (_, i) {
-                      final msg = _messages[i];
+                      final msg = _messages[_messages.length - 1 - i];
+                      final outgoing = msg['outgoing'] as bool;
                       return Align(
-                        alignment: (msg['text'] as String).startsWith('Você')
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
+                        alignment: outgoing ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                           decoration: BoxDecoration(
-                            color: Colors.grey[800],
-                            borderRadius: BorderRadius.circular(12),
+                            color: outgoing
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.grey[800],
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(16),
+                              topRight: const Radius.circular(16),
+                              bottomLeft: Radius.circular(outgoing ? 16 : 4),
+                              bottomRight: Radius.circular(outgoing ? 4 : 16),
+                            ),
                           ),
-                          child: Text(msg['text'] as String),
+                          child: Text(
+                            msg['text'] as String,
+                            style: const TextStyle(color: Colors.white),
+                          ),
                         ),
                       );
                     },
                   ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                const Text('TTL: '),
-                DropdownButton<int>(
-                  value: _ttlSeconds,
-                  items: const [
-                    DropdownMenuItem(value: 15, child: Text('15s')),
-                    DropdownMenuItem(value: 30, child: Text('30s')),
-                    DropdownMenuItem(value: 60, child: Text('1min')),
-                    DropdownMenuItem(value: 300, child: Text('5min')),
-                    DropdownMenuItem(value: 0, child: Text('Permanente')),
-                  ],
-                  onChanged: (v) => setState(() => _ttlSeconds = v ?? 30),
-                ),
-              ],
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            color: Theme.of(context).colorScheme.surface,
+            child: SafeArea(
               child: Row(
                 children: [
+                  IconButton(
+                    icon: const Icon(Icons.timer_outlined),
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (_) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const ListTile(title: Text('Tempo da mensagem')),
+                            for (final item in [15, 30, 60, 300, 0])
+                              ListTile(
+                                title: Text(item == 0 ? 'Permanente' : '${item}s'),
+                                trailing: _ttlSeconds == item ? const Icon(Icons.check) : null,
+                                onTap: () {
+                                  setState(() => _ttlSeconds = item);
+                                  Navigator.pop(context);
+                                },
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      decoration: const InputDecoration(
-                        hintText: 'Mensagem efêmera...',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        hintText: 'Mensagem...',
+                        filled: true,
+                        fillColor: Colors.grey[900],
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
                       onSubmitted: (_) => _send(),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(onPressed: _send, icon: const Icon(Icons.send)),
+                  const SizedBox(width: 4),
+                  IconButton.filled(
+                    onPressed: _send,
+                    icon: const Icon(Icons.send),
+                  ),
                 ],
               ),
             ),
