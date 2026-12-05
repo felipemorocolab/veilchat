@@ -27,6 +27,7 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _controller = TextEditingController();
   final List<Map<String, dynamic>> _messages = [];
   String? _safetyNumber;
+  int _ttlSeconds = 30;
 
   @override
   void initState() {
@@ -72,12 +73,12 @@ class _ChatPageState extends State<ChatPage> {
           remoteId: widget.remoteId,
           content: text,
           isOutgoing: true,
-          ttlSeconds: 30,
+          ttlSeconds: _ttlSeconds,
         );
       }
 
       setState(() {
-        _messages.add({'text': 'Você: $text', 'ephemeral': true});
+        _messages.add({'text': 'Você: $text (TTL: ${_ttlSeconds}s)', 'ephemeral': true});
         _messages.add({'text': 'Decifrado: $decrypted', 'ephemeral': true});
       });
       _controller.clear();
@@ -102,10 +103,7 @@ class _ChatPageState extends State<ChatPage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Compare este número com o da outra pessoa.',
-              textAlign: TextAlign.center,
-            ),
+            const Text('Compare este número com o da outra pessoa.', textAlign: TextAlign.center),
             const SizedBox(height: 16),
             SelectableText(
               _safetyNumber!,
@@ -115,10 +113,7 @@ class _ChatPageState extends State<ChatPage> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Fechar'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar')),
         ],
       ),
     );
@@ -164,6 +159,25 @@ class _ChatPageState extends State<ChatPage> {
                     },
                   ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                const Text('TTL: '),
+                DropdownButton<int>(
+                  value: _ttlSeconds,
+                  items: const [
+                    DropdownMenuItem(value: 15, child: Text('15s')),
+                    DropdownMenuItem(value: 30, child: Text('30s')),
+                    DropdownMenuItem(value: 60, child: Text('1min')),
+                    DropdownMenuItem(value: 300, child: Text('5min')),
+                    DropdownMenuItem(value: 0, child: Text('Permanente')),
+                  ],
+                  onChanged: (v) => setState(() => _ttlSeconds = v ?? 30),
+                ),
+              ],
+            ),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(8),
@@ -180,10 +194,7 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _send,
-                    icon: const Icon(Icons.send),
-                  ),
+                  IconButton.filled(onPressed: _send, icon: const Icon(Icons.send)),
                 ],
               ),
             ),

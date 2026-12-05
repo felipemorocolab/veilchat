@@ -125,7 +125,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ? () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => AcceptInvitePage(session: _session),
+                          builder: (_) => AcceptInvitePage(
+                            session: _session,
+                            database: _db,
+                          ),
                         ),
                       )
                   : null,

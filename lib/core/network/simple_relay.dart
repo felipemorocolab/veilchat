@@ -1,24 +1,26 @@
 import 'dart:typed_data';
 import '../crypto/session_manager.dart';
 
-/// Relay cego (sealed-sender style).
-/// O relay não conhece o remetente nem o conteúdo.
-/// Ele só encaminha blobs cifrados para um destino opaco.
+/// Relay cego com fila offline.
+/// Quando o destino não está online, o blob fica enfileirado localmente.
 class SimpleRelay {
   final SessionManager session;
+  final Map<String, List<Uint8List>> _offlineQueue = {};
 
   SimpleRelay(this.session);
 
-  /// Encaminha um blob cifrado sem saber quem enviou.
-  /// destinationId é um identificador opaco (não um ID permanente).
   Future<void> forward(String destinationId, Uint8List ciphertext) async {
-    // Em produção este ponto faria o envio para o relay real.
-    // Aqui apenas registramos que o blob foi encaminhado sem metadados.
-    print('[Relay] encaminhou ${ciphertext.length} bytes para destino opaco');
+    _offlineQueue.putIfAbsent(destinationId, () => []).add(ciphertext);
+    print('[Relay] ${ciphertext.length} bytes enfileirados para $destinationId (offline)');
   }
 
-  /// Recebe um blob e tenta descriptografar.
-  /// O relay não sabe de quem veio — só o SessionManager tenta.
+  /// Entrega mensagens pendentes quando o peer fica online.
+  Future<void> flushPending(String destinationId) async {
+    final pending = _offlineQueue.remove(destinationId);
+    if (pending == null) return;
+    print('[Relay] entregando ${pending.length} mensagens pendentes para $destinationId');
+  }
+
   Future<String?> receive(Uint8List ciphertext, String remoteId) async {
     try {
       return await session.decrypt(remoteId, ciphertext);

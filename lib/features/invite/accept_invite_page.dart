@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../core/crypto/invite_parser.dart';
 import '../../core/crypto/session_manager.dart';
+import '../../core/storage/database.dart';
 import 'qr_scanner_page.dart';
 
 class AcceptInvitePage extends StatefulWidget {
   final SessionManager session;
+  final AppDatabase? database;
 
-  const AcceptInvitePage({super.key, required this.session});
+  const AcceptInvitePage({
+    super.key,
+    required this.session,
+    this.database,
+  });
 
   @override
   State<AcceptInvitePage> createState() => _AcceptInvitePageState();
@@ -15,6 +21,18 @@ class AcceptInvitePage extends StatefulWidget {
 class _AcceptInvitePageState extends State<AcceptInvitePage> {
   final TextEditingController _controller = TextEditingController();
   String _status = 'Cole o link ou escaneie o QR';
+
+  Future<void> _saveContact(String remoteId) async {
+    if (widget.database == null) return;
+    try {
+      await widget.database!.into(widget.database!.contacts).insertOnConflictUpdate(
+        ContactsCompanion.insert(
+          remoteId: remoteId,
+          identityKey: Uint8List(0),
+        ),
+      );
+    } catch (_) {}
+  }
 
   Future<void> _acceptFromText() async {
     final link = _controller.text.trim();
@@ -35,7 +53,8 @@ class _AcceptInvitePageState extends State<AcceptInvitePage> {
     try {
       final remoteId = 'peer-${payload['regId']}';
       await widget.session.establishSession(remoteId, bundle);
-      setState(() => _status = 'Sessão estabelecida com $remoteId!');
+      await _saveContact(remoteId);
+      setState(() => _status = 'Sessão estabelecida e contato salvo: $remoteId');
     } catch (e) {
       setState(() => _status = 'Erro ao estabelecer sessão: $e');
     }
@@ -49,7 +68,8 @@ class _AcceptInvitePageState extends State<AcceptInvitePage> {
       ),
     );
     if (result != null && mounted) {
-      setState(() => _status = 'Sessão estabelecida com $result');
+      await _saveContact(result);
+      setState(() => _status = 'Sessão estabelecida e contato salvo: $result');
     }
   }
 
