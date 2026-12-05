@@ -40,6 +40,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   late final SessionManager _session;
   late final MessageService _messageService;
   late final EphemeralCleaner _cleaner;
+  late final AppDatabase _db;
   String _status = 'Inicializando...';
   bool _ready = false;
 
@@ -52,9 +53,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   Future<void> _init() async {
     await _identity.initialize();
 
-    final db = AppDatabase();
-    final persistent = PersistentSignalStores(db);
-    _messageService = MessageService(db);
+    _db = AppDatabase();
+    final persistent = PersistentSignalStores(_db);
+    _messageService = MessageService(_db);
     _cleaner = EphemeralCleaner(_messageService);
     _cleaner.start();
 
@@ -70,6 +71,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void dispose() {
     _cleaner.stop();
+    _db.close();
     super.dispose();
   }
 
@@ -94,7 +96,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ? () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => ContactsPage(session: _session),
+                          builder: (_) => ContactsPage(
+                            session: _session,
+                            database: _db,
+                          ),
                         ),
                       )
                   : null,

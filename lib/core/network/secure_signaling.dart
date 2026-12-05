@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import '../crypto/session_manager.dart';
+import 'simple_relay.dart';
 
 class SecureSignaling {
   final SessionManager session;
   final String remoteId;
+  final SimpleRelay? relay;
 
-  SecureSignaling(this.session, this.remoteId);
+  SecureSignaling(this.session, this.remoteId, {this.relay});
 
   Future<void> sendSdp(String type, String sdp) async {
     final payload = jsonEncode({
@@ -15,7 +17,12 @@ class SecureSignaling {
       'sdp': sdp,
     });
     final encrypted = await session.encrypt(remoteId, payload);
-    print('SDP cifrado enviado (${encrypted.length} bytes)');
+
+    if (relay != null) {
+      await relay!.forward(remoteId, encrypted);
+    } else {
+      print('[Signaling] SDP cifrado pronto (${encrypted.length} bytes)');
+    }
   }
 
   Future<Map<String, dynamic>?> receiveAndDecrypt(Uint8List ciphertext) async {
