@@ -42,7 +42,19 @@ class SessionManager {
 
   Future<void> _loadPersistedSessions() async {
     if (persistentStores == null) return;
-    // Hook pronto para carregar sessões do banco
+    // Carrega sessões salvas anteriormente
+    final sessions = await persistentStores!.loadAllSessions();
+    for (final entry in sessions.entries) {
+      try {
+        final record = SessionRecord.fromSerialized(entry.value);
+        await sessionStore.storeSession(
+          ProtocolAddress(name: entry.key, deviceId: 1),
+          record,
+        );
+      } catch (_) {
+        // sessão inválida — ignora
+      }
+    }
   }
 
   Future<void> establishSession(String remoteId, PreKeyBundle bundle) async {

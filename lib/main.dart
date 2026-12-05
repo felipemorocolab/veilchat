@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/crypto/identity_manager.dart';
 import 'core/crypto/session_manager.dart';
+import 'core/storage/database.dart';
+import 'core/storage/message_service.dart';
+import 'core/storage/ephemeral_cleaner.dart';
+import 'core/storage/persistent_stores.dart';
 import 'features/invite/invite_page.dart';
 import 'features/invite/accept_invite_page.dart';
-import 'features/chat/chat_page.dart';
 import 'features/contacts/contacts_page.dart';
 
 void main() async {
@@ -35,6 +38,8 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final IdentityManager _identity = IdentityManager();
   late final SessionManager _session;
+  late final MessageService _messageService;
+  late final EphemeralCleaner _cleaner;
   String _status = 'Inicializando...';
   bool _ready = false;
 
@@ -46,12 +51,26 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _init() async {
     await _identity.initialize();
-    _session = SessionManager(_identity);
+
+    final db = AppDatabase();
+    final persistent = PersistentSignalStores(db);
+    _messageService = MessageService(db);
+    _cleaner = EphemeralCleaner(_messageService);
+    _cleaner.start();
+
+    _session = SessionManager(_identity, persistentStores: persistent);
     await _session.initialize();
+
     setState(() {
       _status = 'Pronto · ID: ${_identity.registrationId}';
       _ready = true;
     });
+  }
+
+  @override
+  void dispose() {
+    _cleaner.stop();
+    super.dispose();
   }
 
   @override
